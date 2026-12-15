@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Orquídeas para ti</title>
+<style>
+  :root {
+    --centro: #b8329f; --medio: #eda1e2; --borde: #fff5fd;
+    --linea: #c065b5; --labio1: #d9278f; --labio2: #6d0f66;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    overflow-x: hidden;
+    background: radial-gradient(circle at 50% 35%, #4a2161, #1b0b2b 60%, #0c0516);
+    font-family: Georgia, serif;
+    color: #fbe9ff;
+    text-align: center;
+  }
+
+  h1 {
+    font-weight: normal;
+    font-style: italic;
+    font-size: clamp(1.8rem, 6vw, 2.8rem);
+    text-shadow: 0 0 18px #e879f9;
+  }
+
+  svg { width: min(100%, 560px); max-height: 68vh; overflow: visible; }
+
+  .tallo {
+    fill: none;
+    stroke: #6fa35a;
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: crecer 2.5s ease-out forwards;
+  }
+  @keyframes crecer { to { stroke-dashoffset: 0; } }
+
+  /* Cada flor nace pequeña y se abre */
+  .flor {
+    cursor: pointer;
+    transform: scale(0) rotate(-60deg);
+    animation: abrir 1.2s cubic-bezier(.3, 1.5, .5, 1) forwards;
+    outline: none;
+  }
+  @keyframes abrir { to { transform: scale(1) rotate(0); } }
+
+  /* Balanceo suave como con el viento */
+  .viento { animation: mecer 4s ease-in-out infinite alternate; }
+  @keyframes mecer {
+    from { transform: rotate(-4deg); }
+    to   { transform: rotate(4deg); }
+  }
+
+  .flor:hover .viento,
+  .flor:focus .viento { filter: drop-shadow(0 0 10px #f5a8ff); }
+
+  #mensaje {
+    min-height: 3em;
+    font-size: 1.15rem;
+    max-width: 420px;
+    transition: opacity .4s;
+  }
+
+  button {
+    font: inherit;
+    color: #fbe9ff;
+    background: #86308f;
+    border: 1px solid #e879f9;
+    border-radius: 30px;
+    padding: 10px 24px;
+    cursor: pointer;
+  }
+  button:hover { background: #a43bb0; }
+
+  .pantalla { display: none; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+  .pantalla.activa { display: flex; }
+
+  .colores { display: flex; gap: 18px; }
+  .bolita {
+    width: 42px; height: 42px; padding: 0; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.5);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .bolita:hover { transform: scale(1.12); }
+  .bolita[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 16px #fff; transform: scale(1.12); }
+  .rosa, .rosa:hover     { background: radial-gradient(circle, #b8329f, #eda1e2 60%, #fff5fd); }
+  .amarilla, .amarilla:hover { background: radial-gradient(circle, #f08a00, #ffd83d 60%, #fff6bf); }
+  .blanca, .blanca:hover { background: radial-gradient(circle, #c1121f 35%, #fff 60%); }
+
+  #arbol { width: min(100%, 68vh, 620px); border-radius: 18px; box-shadow: 0 0 30px rgba(255,159,192,.35); }
+  .petalo-caida.sakura { background: linear-gradient(135deg, #fff0f5, #ff9fc0); }
+
+  /* ---- Pantalla de inicio ---- */
+  body.inicio {
+    background:
+      radial-gradient(circle at 18% 12%, rgba(110,70,60,.55), transparent 45%),
+      radial-gradient(circle at 88% 85%, rgba(15,85,80,.8), transparent 55%),
+      linear-gradient(160deg, #241a33, #0d1430 50%, #0c2a33);
+  }
+  .estrella {
+    position: fixed; top: 0; z-index: -1; color: #e8c66a; pointer-events: none; display: none;
+    animation: subir linear infinite, titilar ease-in-out infinite alternate;
+  }
+  body.inicio .estrella { display: block; }
+  @keyframes subir {
+    from { transform: translate(0, 105vh); }
+    50%  { transform: translate(var(--vaiven), 50vh); }
+    to   { transform: translate(0, -5vh); }
+  }
+  @keyframes titilar { from { opacity: .1; } to { opacity: .7; } }
+
+  .marco {
+    width: min(262px, 75vw); aspect-ratio: 262 / 304; padding: 10px; cursor: pointer;
+    border: 1px solid rgba(240,215,130,.5); border-radius: 18px;
+    background: rgba(255,255,255,.1); box-shadow: 0 0 30px rgba(230,195,90,.25);
+  }
+  .marco > span {
+    display: flex; align-items: center; justify-content: center; height: 100%;
+    border: 1px dashed rgba(240,215,130,.7); border-radius: 10px; overflow: hidden;
+    color: #e6d3a0; font: .9rem system-ui, sans-serif; padding: 4px;
+  }
+  .marco img { width: 100%; height: 100%; object-fit: contain; }
+  .marco input, .marco [hidden] { display: none; }
+  .animo {
+    min-height: 2.6em; font-style: italic; font-weight: bold; color: #ffe9a0;
+    font-size: clamp(1.2rem, 4.5vw, 1.75rem); text-shadow: 0 0 14px rgba(255,210,90,.55);
+  }
+  .animo::after { content: "|"; animation: titilar .6s steps(1) infinite alternate; }
+  button.dorado {
+    min-width: 144px; color: #ffe566; background: rgba(160,140,50,.3);
+    border-color: #cbb64a; box-shadow: 0 0 18px rgba(230,200,70,.3);
+    font-family: system-ui, sans-serif;
+  }
+  button.dorado:hover { background: rgba(160,140,50,.55); }
+
+  .petalo-caida {
+    position: fixed;
+    top: -20px;
+    width: 14px;
+    height: 18px;
+    border-radius: 80% 10% 80% 10%;
+    background: linear-gradient(135deg, var(--borde), var(--medio));
+    pointer-events: none;
+    opacity: 0;
+    animation: caer linear forwards;
+  }
+  @keyframes caer {
+    10%  { opacity: .75; }
+    50%  { transform: translate(var(--deriva), 52vh) rotate(100deg); }
+    85%  { opacity: .5; }
+    to   { transform: translate(0, 105vh) rotate(200deg); opacity: 0; }
+  }
+
+  /* ---- Botón de casita ---- */
+  .casa {
+    position: fixed; z-index: 2; width: 46px; height: 46px; padding: 0; border-radius: 50%;
+    top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+    display: flex; align-items: center; justify-content: center;
+    background: #241c12; border: 1.5px solid #cbb64a;
+  }
+  .casa:hover { background: #3a2f18; }
+  .casa svg {
+    width: 24px; height: 24px; fill: none; stroke: #ffe566;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* ---- Ajuste a celular y laptop ---- */
+  body { min-height: 100dvh; }
+  button { touch-action: manipulation; }
+  h1 { font-size: clamp(1.6rem, min(7vw, 5.5vh), 2.8rem); }
+  #jardin {
+    width: min(100%, 560px); max-height: none;
+    height: clamp(260px, calc(100vh - 330px), 620px);
+    height: clamp(260px, calc(100dvh - 330px), 620px);
+  }
+  #mensaje { min-height: 2.8em; font-size: clamp(1rem, 4vw, 1.15rem); padding: 0 8px; }
+  #arbol {
+    width: min(100%, 620px, max(260px, calc(100vh - 290px))); height: auto; aspect-ratio: 1;
+    width: min(100%, 620px, max(260px, calc(100dvh - 290px)));
+  }
+  #pantallaCerezo p { max-width: 520px; padding: 0 8px; }
+  .marco { width: min(262px, 75vw, max(160px, 42vh)); }
+  .animo { max-width: 680px; }
+
+  @media (max-height: 700px) {
+    body { gap: 8px; padding: 10px; }
+    .pantalla { gap: 8px; }
+    .pantalla button:not(.bolita):not(.casa) { padding: 7px 20px; }
+    .bolita { width: 36px; height: 36px; }
+  }
+</style>
+</head>
+<body class="inicio">
+
+  <section class="pantalla activa" id="pantallaInicio">
+    <label class="marco">
+      <span>
+        <img id="foto" src="imagen 3.png" alt="Imagen de Snoopy">
+        <b id="aviso" hidden>Toca aquí para elegir tu foto</b>
+      </span>
+      <input type="file" id="archivo" accept="image/*">
+    </label>
+    <p class="animo" id="animo" aria-live="polite"></p>
+    <button class="dorado" id="empezar">Continuar</button>
+  </section>
+
+  <section class="pantalla" id="pantallaOrquideas">
+  <button id="inicio" class="casa" aria-label="Volver al inicio" title="Inicio">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 11.5 12 5l7 6.5M7 10.5V19h10v-8.5"/>
+    </svg>
+  </button>
+  <button id="continuar">Continuar ➜</button>
+  <h1>Para ti</h1>
+
+  <svg id="jardin" viewBox="0 0 500 560" aria-label="Rama de orquídeas en una maceta">
+    <defs>
+      <radialGradient id="petalo" cx="50%" cy="50%" r="65%">
+        <stop offset="0%"   style="stop-color: var(--centro)"/>
+        <stop offset="35%"  style="stop-color: var(--medio)"/>
+        <stop offset="100%" style="stop-color: var(--borde)"/>
+      </radialGradient>
+      <linearGradient id="labio" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   style="stop-color: var(--labio1)"/>
+        <stop offset="100%" style="stop-color: var(--labio2)"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Hojas -->
+    <path d="M205 468 C130 410 55 425 35 470 C95 500 165 495 205 468Z" fill="#3f7a45"/>
+    <path d="M215 470 C270 415 355 420 385 462 C330 500 255 500 215 470Z" fill="#4c8c4f"/>
+    <path d="M205 468 C150 455 100 462 45 469 M215 470 C270 458 325 458 375 462"
+          stroke="#2d5c34" stroke-width="2" fill="none"/>
+
+    <!-- Tallo -->
+    <path id="tallo" class="tallo" pathLength="1"
+          d="M210 472 C190 340 160 200 225 115 C285 40 400 55 440 190"/>
+
+    <!-- Maceta -->
+    <path d="M140 470 H280 L262 550 H158Z" fill="#c9785a"/>
+    <rect x="130" y="462" width="160" height="20" rx="6" fill="#dd9170"/>
+
+    <g id="flores"></g>
+  </svg>
+
+  <div class="colores" role="group" aria-label="Color de las orquídeas">
+    <button class="bolita rosa" data-color="rosa" aria-label="Rosa" aria-pressed="true"></button>
+    <button class="bolita amarilla" data-color="amarilla" aria-label="Amarilla" aria-pressed="false"></button>
+    <button class="bolita blanca" data-color="blanca" aria-label="Blanca con rojo" aria-pressed="false"></button>
+  </div>
+
+  <p id="mensaje" aria-live="polite">Toca cada orquídea </p>
+  <button id="repetir">Florecer otra vez</button>
+  </section>
+
+  <section class="pantalla" id="pantallaCerezo">
+    <button id="volver">⬅ Volver</button>
+    <h1>Flores de cerezo</h1>
+    <canvas id="arbol" width="1000" height="1000" role="img" aria-label="Árbol de cerezo en flor en un parque"></canvas>
+    <p>La naturaleza nos recuerda que cada flor tiene su propio tiempo para florecer</p>
+    <button id="renacer">Nacer otra vez</button>
+  </section>
+
+<script>
+  // ✏️ Cambia estos mensajes por los tuyos (uno por flor)
+  const mensajes = [
+    "Eres tan especial como una orquídea.",
+    "Las cosas bonitas florecen con paciencia.",
+    "Gracias por estar.",
+    "Ojalá hoy sonrías mucho.",
+    "Esta flor no se marchita, la programé para ti.",
+    "Te mereces todo lo bonito."
+  ];
+
+  const NS = "http://www.w3.org/2000/svg";
+  const tallo = document.getElementById("tallo");
+  const contenedor = document.getElementById("flores");
+  const texto = document.getElementById("mensaje");
+
+  // Dibujo de una orquídea centrada en (0,0)
+  const orquidea = `
+    <g fill="url(#petalo)" style="stroke: var(--linea)" stroke-width="1">
+      <!-- sépalos -->
+      <path d="M0 0 C-30 -25 -22 -62 0 -68 C22 -62 30 -25 0 0Z"/>
+      <path d="M0 0 C-10 25 -30 62 -48 55 C-55 35 -30 8 0 0Z"/>
+      <path d="M0 0 C10 25 30 62 48 55 C55 35 30 8 0 0Z"/>
+      <!-- pétalos grandes -->
+      <path d="M0 0 C-18 -45 -72 -48 -70 -10 C-68 24 -22 22 0 0Z"/>
+      <path d="M0 0 C18 -45 72 -48 70 -10 C68 24 22 22 0 0Z"/>
+    </g>
+    <!-- venas -->
+    <path d="M0 0 Q-30 -20 -55 -20 M0 0 Q-28 -4 -52 2 M0 0 Q30 -20 55 -20 M0 0 Q28 -4 52 2 M0 0 V-48"
+          fill="none" style="stroke: var(--centro)" stroke-width="1" opacity=".45"/>
+    <!-- labio -->
+    <path d="M0 2 C-24 2 -24 22 -10 22 C-20 34 -8 44 -3 36 L0 46 L3 36 C8 44 20 34 10 22 C24 22 24 2 0 2Z"
+          fill="url(#labio)"/>
+    <ellipse cx="0" cy="12" rx="7" ry="5" fill="#ffd23f"/>
+    <!-- columna -->
+    <ellipse cx="0" cy="0" rx="7" ry="10" fill="#fff"/>
+    <circle cx="0" cy="-4" r="3" fill="#ffd23f"/>
+  `;
+
+  function crearElemento(tipo, atributos = {}) {
+    const el = document.createElementNS(NS, tipo);
+    for (const [k, v] of Object.entries(atributos)) el.setAttribute(k, v);
+    return el;
+  }
+
+  function florecer() {
+    contenedor.innerHTML = "";
+    texto.textContent = "Toca algún color";
+
+    // Reinicia la animación del tallo
+    tallo.style.animation = "none";
+    tallo.getBoundingClientRect();
+    tallo.style.animation = "";
+
+    const largo = tallo.getTotalLength();
+    // [posición en el tallo, tamaño, desvío horizontal, desvío vertical]
+    const puestos = [
+      [.38, .95, -42, 0],
+      [.52, .90,  45, 5],
+      [.65, .95, -28, -22],
+      [.77, .85,  10, 40],
+      [.89, .75,  18, -28],
+      [1.0, .62,   0, 8]
+    ];
+
+    puestos.forEach(([t, escala, dx, dy], i) => {
+      const p = tallo.getPointAtLength(largo * t);
+      const x = p.x + dx, y = p.y + dy;
+
+      // ramita que une la flor con el tallo
+      const ramita = crearElemento("path", {
+        d: `M${p.x} ${p.y} L${x} ${y}`, stroke: "#6fa35a", "stroke-width": 3
+      });
+      const posicion = crearElemento("g", { transform: `translate(${x} ${y}) scale(${escala})` });
+      const flor = crearElemento("g", { class: "flor", tabindex: "0", role: "button",
+                                        "aria-label": `Orquídea ${i + 1}` });
+      const viento = crearElemento("g", { class: "viento" });
+
+      viento.innerHTML = orquidea;
+      viento.style.animationDelay = `${-i * .7}s`;
+      flor.style.animationDelay = `${1 + i * .45}s`;
+
+      const hablar = () => { texto.textContent = mensajes[i]; lluvia(3); };
+      flor.addEventListener("click", hablar);
+      flor.addEventListener("keydown", e => { if (e.key === "Enter") hablar(); });
+
+      flor.appendChild(viento);
+      posicion.appendChild(flor);
+
+      setTimeout(() => {
+        if (posicion.isConnected) contenedor.insertBefore(ramita, contenedor.firstChild);
+      }, 1000 + i * 450);
+      contenedor.appendChild(posicion);
+    });
+  }
+
+  function lluvia(cantidad) {
+    for (let i = 0; i < cantidad; i++) {
+      const p = document.createElement("span");
+      p.className = "petalo-caida" + (enCerezo ? " sakura" : "");
+      p.style.left = Math.random() * 100 + "vw";
+      p.style.animationDuration = 10 + Math.random() * 5 + "s";
+      p.style.setProperty("--deriva", Math.random() * 90 - 45 + "px");
+      document.body.appendChild(p);
+      p.addEventListener("animationend", () => p.remove());
+    }
+  }
+
+  // 🎨 Colores de las orquídeas ("rosa" es la original)
+  const paletas = {
+    rosa:     ["#b8329f", "#eda1e2", "#fff5fd", "#c065b5", "#d9278f", "#6d0f66"],
+    amarilla: ["#e06c00", "#ffd83d", "#fff8c9", "#d9a400", "#ff7b00", "#a33b00"],
+    blanca:   ["#c1121f", "#fff3f3", "#ffffff", "#d98a90", "#e5202e", "#7d0610"]
+  };
+  const variables = ["--centro", "--medio", "--borde", "--linea", "--labio1", "--labio2"];
+  const bolitas = document.querySelectorAll(".bolita");
+
+  bolitas.forEach(b => b.addEventListener("click", () => {
+    paletas[b.dataset.color].forEach((color, i) =>
+      document.documentElement.style.setProperty(variables[i], color));
+    bolitas.forEach(o => o.setAttribute("aria-pressed", o === b));
+  }));
+
+  // 🌸 Árbol de cerezo dibujado en canvas
+  let animacionCerezo;
+  function florecerCerezo() {
+    cancelAnimationFrame(animacionCerezo);
+    const lienzo = document.getElementById("arbol");
+    const c = lienzo.getContext("2d");
+
+    // azar con semilla: el árbol sale igual cada vez
+    let semilla = 7;
+    const azar = (a = 0, b = 1) => {
+      semilla = (semilla * 16807) % 2147483647;
+      return a + (semilla / 2147483647) * (b - a);
+    };
+    const elegir = lista => lista[Math.floor(azar(0, lista.length))];
+    const circulo = (ctx, x, y, r, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    };
+
+    /* ---- Fondo: se pinta una sola vez ---- */
+    const fondo = document.createElement("canvas");
+    fondo.width = fondo.height = 1000;
+    const f = fondo.getContext("2d");
+
+    const cielo = f.createLinearGradient(0, 0, 0, 760);
+    cielo.addColorStop(0, "#e9eee4");
+    cielo.addColorStop(1, "#aab57a");
+    f.fillStyle = cielo;
+    f.fillRect(0, 0, 1000, 1000);
+
+    // troncos y follaje lejanos
+    f.strokeStyle = "#5a4a34"; f.lineCap = "round";
+    [[80, 330], [190, 220], [760, 250], [930, 380]].forEach(([x, y]) => {
+      f.lineWidth = 26; f.beginPath(); f.moveTo(x, 760); f.lineTo(x + azar(-30, 30), y); f.stroke();
+      for (let i = 0; i < 4; i++) {
+        f.lineWidth = azar(6, 13); f.beginPath(); f.moveTo(x, y + azar(0, 200));
+        f.quadraticCurveTo(x + azar(-90, 90), y - 40, x + azar(-160, 160), y - azar(40, 200)); f.stroke();
+      }
+    });
+    const verdes = ["#5d6b2a", "#75833a", "#8f9a45", "#a9a955", "#4d5a26"];
+    const lejos = document.createElement("canvas");
+    lejos.width = lejos.height = 1000;
+    const l = lejos.getContext("2d");
+    for (let i = 0; i < 5200; i++) {
+      const x = azar(0, 1000), y = azar(0, 740);
+      if (y < 230 && x > 270 && x < 640 && azar() < .8) continue; // claro de cielo
+      circulo(l, x, y, azar(4, y < 250 ? 9 : 18), elegir(verdes));
+    }
+    f.filter = "blur(2.5px)";
+    f.globalAlpha = .6;
+    f.drawImage(lejos, 0, 0);
+    f.globalAlpha = 1;
+    f.filter = "none";
+
+    // pasto
+    const pasto = f.createLinearGradient(0, 720, 0, 1000);
+    pasto.addColorStop(0, "#6f8a35");
+    pasto.addColorStop(.5, "#8ba545");
+    pasto.addColorStop(1, "#76913a");
+    f.fillStyle = pasto;
+    f.fillRect(0, 720, 1000, 280);
+
+    // caminito
+    f.fillStyle = "#d9bfae";
+    f.beginPath();
+    f.moveTo(0, 786);
+    f.bezierCurveTo(250, 782, 500, 778, 480, 740);
+    f.lineTo(570, 748);
+    f.bezierCurveTo(640, 775, 800, 785, 1000, 798);
+    f.lineTo(1000, 818);
+    f.bezierCurveTo(780, 805, 620, 792, 520, 784);
+    f.bezierCurveTo(380, 790, 200, 790, 0, 796);
+    f.fill();
+
+    // arbustos y florecitas amarillas
+    [[0, 180], [160, 330], [690, 790], [930, 1000]].forEach(([a, b]) => {
+      for (let i = 0; i < 260; i++) circulo(f, azar(a, b), azar(745, 778), azar(3, 10), elegir(verdes));
+      for (let i = 0; i < 22; i++) circulo(f, azar(a, b), azar(738, 766), azar(2, 4), "#f2d13a");
+    });
+
+    // banca
+    f.fillStyle = "#8a755c";
+    const tabla = (x, y, w, h) => f.fillRect(x, y, w, h);
+    tabla(826, 714, 100, 8); tabla(826, 748, 100, 6);
+    tabla(806, 758, 130, 9);
+    [806, 828, 918, 930].forEach(x => tabla(x, 714 + (x === 806 || x === 930 ? 26 : 0), 7, x === 806 || x === 930 ? 56 : 80));
+    tabla(802, 738, 34, 7); tabla(910, 738, 34, 7);
+    f.strokeStyle = "#8a755c"; f.lineWidth = 5; f.beginPath();
+    for (let x = 836; x < 915; x += 28) {
+      f.moveTo(x, 722); f.lineTo(x + 26, 748); f.moveTo(x + 26, 722); f.lineTo(x, 748);
+    }
+    f.stroke();
+
+    // sombra del árbol y hojitas del suelo
+    f.fillStyle = "rgba(30,40,10,.35)";
+    f.beginPath(); f.ellipse(500, 858, 390, 34, 0, 0, Math.PI * 2); f.fill();
+    for (let i = 0; i < 350; i++)
+      circulo(f, 515 + azar(-160, 160), 848 + azar(-9, 9), azar(1, 3), elegir(["#6b4a3a", "#b9788a", "#4a3528"]));
+    for (let i = 0; i < 160; i++)
+      circulo(f, azar(0, 1000), azar(870, 1000), azar(1.5, 4), elegir(["#f6dfe6", "#f2d13a", "#e9b8c8"]));
+
+    /* ---- Tronco y ramas ---- */
+    f.strokeStyle = "#35221c";
+    f.fillStyle = "#35221c";
+    f.beginPath();
+    f.moveTo(478, 852);
+    f.quadraticCurveTo(506, 820, 492, 735);
+    f.quadraticCurveTo(488, 690, 470, 660);
+    f.lineTo(560, 650);
+    f.quadraticCurveTo(540, 720, 548, 800);
+    f.quadraticCurveTo(552, 835, 578, 850);
+    f.fill();
+
+    function rama(x, y, angulo, largo, grosor) {
+      if (grosor < 1.2 || y + Math.sin(angulo) * largo > 610) return;
+      const x2 = x + Math.cos(angulo) * largo, y2 = y + Math.sin(angulo) * largo;
+      f.lineWidth = grosor;
+      f.beginPath(); f.moveTo(x, y);
+      f.quadraticCurveTo((x + x2) / 2 + azar(-14, 14), (y + y2) / 2 + azar(-14, 14), x2, y2);
+      f.stroke();
+      rama(x2, y2, angulo - azar(.2, .7), largo * .78, grosor * .62);
+      rama(x2, y2, angulo + azar(.2, .7), largo * .78, grosor * .62);
+    }
+    [-2.75, -2.4, -2.0, -1.6, -1.2, -.8, -.45].forEach(a => rama(515, 668, a, azar(105, 135), 24));
+
+    /* ---- Copa: racimos de flores ---- */
+    const rosas = ["#d9709a", "#e88bb0", "#f2a5c4", "#f8c1d8", "#fdddea"];
+    const flores = [];
+    const racimo = (cx, cy, radio, cantidad) => {
+      for (let i = 0; i < cantidad; i++) {
+        const a = azar(0, Math.PI * 2), d = Math.sqrt(azar()) * radio;
+        const y = cy + Math.sin(a) * d * .75;
+        // más claras arriba, más intensas abajo
+        const tono = Math.max(0, Math.min(4, Math.floor(azar(0, 3.6) + (480 - y) / 190)));
+        flores.push([cx + Math.cos(a) * d, y, azar(2.6, 5.6), rosas[tono]]);
+      }
+    };
+    // centro de la copa
+    for (let i = 0; i < 230; i++) {
+      const a = azar(0, Math.PI * 2), d = Math.sqrt(azar());
+      racimo(505 + Math.cos(a) * d * 380, 420 + Math.sin(a) * d * 250, azar(25, 52), 34);
+    }
+    // ramitas que sobresalen en la orilla
+    for (let i = 0; i < 90; i++) {
+      const a = azar(0, Math.PI * 2);
+      const bx = 505 + Math.cos(a) * 370, by = 420 + Math.sin(a) * 245;
+      const sale = azar(30, 105);
+      for (let p = 0; p <= 1; p += .2)
+        racimo(bx + Math.cos(a) * sale * p, by + Math.sin(a) * sale * p * .8, 17 - p * 10, 11);
+    }
+    // se abren desde el centro hacia afuera
+    const distancia = p => Math.hypot(p[0] - 505, p[1] - 560) + azar(-90, 90);
+    const orden = flores.map(p => [distancia(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+    const copa = document.createElement("canvas");
+    copa.width = copa.height = 1000;
+    const k = copa.getContext("2d");
+
+    function pintarFlor([x, y, r, color]) {
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.2566 + x;
+        circulo(k, x + Math.cos(a) * r * .65, y + Math.sin(a) * r * .65, r * .58, color);
+      }
+      circulo(k, x, y, r * .28, "#b83a6c");
+    }
+
+    let pintadas = 0, inicio;
+    function paso(t) {
+      inicio ??= t;
+      const avance = Math.min(1, (t - inicio) / 3000);
+      const meta = Math.floor(orden.length * avance);
+      while (pintadas < meta) pintarFlor(orden[pintadas++]);
+      c.drawImage(fondo, 0, 0);
+      c.drawImage(copa, 0, 0);
+      // ramas finas que se asoman entre las flores
+      c.strokeStyle = "rgba(53,34,28,.75)"; c.lineCap = "round";
+      c.globalAlpha = avance;
+      [[430,560,250,500,110,520],[520,540,500,400,440,260],[550,560,720,470,880,480],
+       [500,600,370,430,240,350],[540,590,620,400,760,300]].forEach(([x1,y1,qx,qy,x2,y2]) => {
+        c.lineWidth = 2.5; c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo(qx, qy, x2, y2); c.stroke();
+      });
+      c.globalAlpha = 1;
+      if (avance < 1) animacionCerezo = requestAnimationFrame(paso);
+    }
+    animacionCerezo = requestAnimationFrame(paso);
+  }
+
+  let enCerezo = false;
+  function mostrar(cerezo) {
+    enCerezo = cerezo;
+    document.getElementById("pantallaCerezo").classList.toggle("activa", cerezo);
+    document.getElementById("pantallaOrquideas").classList.toggle("activa", !cerezo);
+    if (cerezo) { florecerCerezo(); lluvia(5); }
+  }
+  document.getElementById("continuar").addEventListener("click", () => mostrar(true));
+  document.getElementById("volver").addEventListener("click", () => mostrar(false));
+  document.getElementById("renacer").addEventListener("click", () => { florecerCerezo(); lluvia(5); });
+
+  // 🏠 La casita regresa a la página principal
+  document.getElementById("inicio").addEventListener("click", () => {
+    document.getElementById("pantallaOrquideas").classList.remove("activa");
+    document.getElementById("pantallaInicio").classList.add("activa");
+    document.body.classList.add("inicio");
+    document.querySelectorAll(".petalo-caida").forEach(p => p.remove());
+  });
+
+  // ⭐ Pantalla de inicio
+  const foto = document.getElementById("foto");
+  const aviso = document.getElementById("aviso");
+  const sinFoto = () => { foto.hidden = true; aviso.hidden = false; };
+  foto.addEventListener("error", sinFoto);
+  if (foto.complete && !foto.naturalWidth) sinFoto();
+  document.getElementById("archivo").addEventListener("change", e => {
+    const elegido = e.target.files[0];
+    if (!elegido) return;
+    foto.src = URL.createObjectURL(elegido);
+    foto.hidden = false;
+    aviso.hidden = true;
+  });
+
+  for (let i = 0; i < 60; i++) {
+    const e = document.createElement("span");
+    e.className = "estrella";
+    e.textContent = i % 2 ? "★" : "✦";
+    const subida = 12 + Math.random() * 16, brillo = 1.5 + Math.random() * 2;
+    e.style.cssText = `left:${Math.random() * 100}vw; font-size:${4 + Math.random() * 10}px;
+      --vaiven:${Math.random() * 40 - 20}px;
+      animation-duration:${subida}s, ${brillo}s;
+      animation-delay:${Math.random() * -subida}s, ${Math.random() * -brillo}s`;
+    document.body.appendChild(e);
+  }
+
+  // ✏️ Mensaje que se escribe solo
+  const frase = "Un pequeñito detalle con mucho cariño";
+  let letra = 0;
+  (function escribir() {
+    document.getElementById("animo").textContent = frase.slice(0, ++letra);
+    if (letra < frase.length) setTimeout(escribir, 60);
+  })();
+
+  document.getElementById("empezar").addEventListener("click", () => {
+    document.body.classList.remove("inicio");
+    document.getElementById("pantallaInicio").classList.remove("activa");
+    document.getElementById("pantallaOrquideas").classList.add("activa");
+    florecer();
+  });
+
+  document.getElementById("repetir").addEventListener("click", florecer);
+  setInterval(() => { if (!document.hidden && !document.body.classList.contains("inicio")) lluvia(1); }, 2200);
+</script>
+</body>
+</html>
